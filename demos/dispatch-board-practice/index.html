@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dispatch board practice</title>
+<meta name="claude:search" content="A practice simulator for running a residential garage door service company's day: a dispatch board where you assign jobs to technicians, scenario drills with scored answers, weekly technician scorecards to read, a price book discount calculator and a glossary of field service software terms. Rugged charcoal and safety-yellow look, like a shop whiteboard.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: shop-floor, direct, practical — a field-service leadership training simulator
+   IDEA: the dispatch whiteboard in a garage door shop, techs down the side, hours across
+   PICTURE: the live dispatch board itself, at the top
+   COLOUR and TYPE: charcoal steel, safety yellow accent, status colours; Barlow Condensed + Barlow
+   LAYOUT: modest title, tab row, board first; drills, scorecards, price book, terms behind tabs */
+:root{color-scheme:light dark;--bg:light-dark(#eef0f2,#16181b);--panel:light-dark(#ffffff,#202328);--ink:light-dark(#15181c,#e9ebee);--mute:light-dark(#5b636d,#9aa3ad);--line:light-dark(#d3d7dc,#343941);--yel:#f2b705;--steel:light-dark(#2b3038,#2b3038);--done:light-dark(#9aa3ad,#59616b);--work:#2f8f5b;--sched:#2f6fb3;--bad:#c2410c;--ok:#a16207;--good:#2f8f5b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0;text-wrap:balance}
+.band{padding:clamp(20px,3vw,40px) max(4vw,14px)}
+.wrap{max-width:1240px;margin:0 auto}
+button{font:600 16px Barlow,sans-serif;min-height:44px;padding:8px 14px;border-radius:6px;border:2px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--steel);color:#f3f4f6;border-bottom:6px solid var(--yel)}
+header h1{font-size:clamp(32px,5vw,48px)}
+header p{margin:6px 0 0;color:#c9ced5;max-width:70ch}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.tabs button{background:transparent;color:#f3f4f6;border-color:#4a515b}
+.tabs button[aria-selected=true]{background:var(--yel);color:#15181c;border-color:var(--yel)}
+.note{font-size:13px;color:var(--mute)}
+header .note{color:#aab1ba;margin-top:10px}
+</style>
+<header class="band"><div class="wrap">
+  <h1>Dispatch board practice</h1>
+  <p>Run a garage door shop's day the way you will in a field service system like ServiceTitan: book and assign jobs, read tech numbers, hold pricing and handle the night calls.</p>
+  <div class="tabs" role="tablist">
+    <button role="tab" data-tab="board" aria-selected="true">Dispatch board</button>
+    <button role="tab" data-tab="drills" aria-selected="false">Scenario drills</button>
+    <button role="tab" data-tab="cards" aria-selected="false">Tech scorecards</button>
+    <button role="tab" data-tab="price" aria-selected="false">Price book</button>
+    <button role="tab" data-tab="terms" aria-selected="false">Terms</button>
+  </div>
+  <p class="note">A practice tool, not ServiceTitan's real screens. Every tech, job, price and number here is made up.</p>
+</div></header>
+
+<style>
+.view{display:none}.view.on{display:block}
+.lead{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:baseline;justify-content:space-between;margin-bottom:14px}
+.lead h2{font-size:32px}
+.stat{font:700 20px "Barlow Condensed",sans-serif}
+.board{background:var(--panel);border:2px solid var(--line);border-radius:8px;padding:12px}
+.hours,.row{display:grid;grid-template-columns:150px minmax(0,1fr);gap:10px;align-items:center}
+.hrs{position:relative;height:22px}
+.hrs span{position:absolute;font-size:13px;color:var(--mute);transform:translateX(-50%);white-space:nowrap}
+.row{padding:8px 0;border-top:1px solid var(--line)}
+.row.pick{cursor:pointer}.row.pick:hover .lane{outline:2px dashed var(--yel)}
+.who b{display:block;font-family:"Barlow Condensed";font-size:20px}
+.who small{color:var(--mute);font-size:13px}
+.lane{position:relative;height:52px;background:repeating-linear-gradient(90deg,transparent 0 calc(100%/12 - 1px),var(--line) calc(100%/12 - 1px) calc(100%/12));border-radius:4px}
+.now{position:absolute;top:-4px;bottom:-4px;width:3px;background:var(--yel);z-index:2}
+.job{position:absolute;top:4px;bottom:4px;border-radius:5px;color:#fff;font-size:13px;line-height:1.2;padding:4px 6px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.job.done{background:var(--done)}.job.working{background:var(--work)}.job.sched{background:var(--sched)}.job.new{background:var(--yel);color:#15181c;font-weight:600}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin-top:10px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin-top:16px}
+.card{background:var(--panel);border:2px solid var(--line);border-radius:8px;padding:14px}
+.card h3{font-size:22px;margin-bottom:8px}
+.q{display:grid;gap:8px}
+.q button{text-align:left;font-weight:400;display:block;width:100%}
+.q button b{font-weight:600}
+.q button.sel{border-color:var(--yel);box-shadow:inset 6px 0 0 var(--yel)}
+.q button.placed{opacity:.45}
+.tag{display:inline-block;font:600 12px Barlow;padding:1px 7px;border-radius:10px;background:var(--line);margin-left:6px}
+.tag.em{background:var(--bad);color:#fff}
+.log{display:grid;gap:8px;font-size:15px}
+.log div{border-left:5px solid var(--line);padding:4px 10px}
+.log .g{border-color:var(--good)}.log .o{border-color:var(--ok)}.log .b{border-color:var(--bad)}
+@media(max-width:760px){.split{grid-template-columns:1fr}.hours,.row{grid-template-columns:96px minmax(0,1fr)}.who b{font-size:17px}.job{font-size:11px;padding:3px}.hrs span:nth-child(even){display:none}}
+</style>
+<main>
+<section class="view on band" id="board"><div class="wrap">
+  <div class="lead">
+    <h2>Tuesday, 12:30 pm. Four jobs need a tech.</h2>
+    <span class="stat" id="score">Score 0 of 0</span>
+  </div>
+  <div class="board" id="boardEl"></div>
+  <div class="legend"><span><i style="background:var(--done)"></i>Done</span><span><i style="background:var(--work)"></i>Working</span><span><i style="background:var(--sched)"></i>Scheduled</span><span><i style="background:var(--yel)"></i>You assigned</span><span><i style="background:var(--yel);width:3px"></i>Now</span></div>
+  <div class="split">
+    <div class="card"><h3>Unassigned jobs</h3><p class="note" style="margin:0 0 10px">Tap a job, then tap a tech's row to dispatch it.</p><div class="q" id="queue"></div></div>
+    <div class="card"><h3>Dispatch log</h3><div class="log" id="log"><div>Nothing dispatched yet.</div></div><p style="margin:12px 0 0"><button id="reset">Reset the day</button></p></div>
+  </div>
+</div></section>
+
+<style>
+.drill h3{font-size:26px;margin:6px 0 12px}
+.drill .meta{font-size:13px;color:var(--mute)}
+.fb{margin-top:12px;padding:12px;border-radius:6px;background:var(--bg);display:none}
+.fb.on{display:block}
+.fb b{font-family:"Barlow Condensed";font-size:20px}
+.nav{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;align-items:center}
+.right{color:var(--good)}.wrong{color:var(--bad)}
+textarea{width:100%;font:16px/1.5 Barlow,sans-serif;padding:10px;border:2px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);margin-top:6px}
+</style>
+<section class="view band" id="drills"><div class="wrap">
+  <div class="lead"><h2>Scenario drills</h2><span class="stat" id="dscore">0 right</span></div>
+  <div class="card drill" id="drill"></div>
+</div></section>
+
+<style>
+table{width:100%;border-collapse:collapse;background:var(--panel)}
+th,td{padding:10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{font:600 14px Barlow;color:var(--mute)}
+td.flag{color:var(--bad);font-weight:600}
+.reads{display:grid;gap:10px;margin-top:16px}
+.reads details{background:var(--panel);border:2px solid var(--line);border-radius:8px;padding:10px 14px}
+.reads summary{cursor:pointer;font-weight:600;min-height:28px}
+</style>
+<section class="view band" id="cards"><div class="wrap">
+  <div class="lead"><h2>Week 49 tech scorecards. Who gets a conversation today?</h2></div>
+  <div class="scroll"><table class="stack" id="sc"></table></div>
+  <p class="note">Avg ticket = revenue ÷ jobs. Close rate = sold estimates ÷ estimates given. Callbacks = jobs that came back. Red = outside standard.</p>
+  <div class="reads" id="reads"></div>
+</div></section>
+
+<style>
+.opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.opt{cursor:pointer}
+.opt.sel{border-color:var(--yel);box-shadow:inset 0 6px 0 var(--yel)}
+.opt .p{font:700 36px "Barlow Condensed"}
+.opt ul{margin:6px 0 0;padding-left:18px;font-size:15px}
+.calc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin-top:16px}
+.big{font:700 clamp(40px,7vw,64px)/1 "Barlow Condensed"}
+input[type=range]{width:100%;accent-color:var(--yel);height:44px}
+@media(max-width:760px){.opts,.calc{grid-template-columns:1fr}}
+</style>
+<section class="view band" id="price"><div class="wrap">
+  <div class="lead"><h2>Broken torsion spring: three options, one price book</h2></div>
+  <div class="opts" id="opts"></div>
+  <div class="calc">
+    <div class="card">
+      <h3>Your top tech wants a discount</h3>
+      <label for="disc">Discount: <b id="dv">0%</b></label>
+      <input type="range" id="disc" min="0" max="25" step="5" value="0">
+      <p id="dmsg" style="margin:6px 0 0"></p>
+    </div>
+    <div class="card">
+      <h3>What it does to the job</h3>
+      <div class="big" id="gm">0%</div>
+      <p class="note" style="margin:4px 0 0">Gross margin on this job (price minus parts and labor cost)</p>
+      <p id="gmd" style="margin:10px 0 0"></p>
+    </div>
+  </div>
+</div></section>
+
+<style>
+.terms{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.terms div{background:var(--panel);border:2px solid var(--line);border-radius:8px;padding:12px 14px}
+.terms b{font-family:"Barlow Condensed";font-size:21px;display:block}
+.terms p{margin:4px 0 0;font-size:15px}
+@media(max-width:760px){.terms{grid-template-columns:1fr}}
+</style>
+<section class="view band" id="terms"><div class="wrap">
+  <div class="lead"><h2>Terms to use in the room</h2></div>
+  <div class="terms" id="termList"></div>
+</div></section>
+</main>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=h=>{const H=Math.floor(h),m=Math.round((h-H)*60);const ap=H>=12?'pm':'am';const hh=H>12?H-12:H;return hh+(m?':'+String(m).padStart(2,'0'):'')+' '+ap};
+
+/* tabs */
+document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));
+  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id===b.dataset.tab));
+}));
+
+/* ---------- dispatch board ---------- */
+const NOW=12.5,START=7,END=19;
+const baseTechs=()=>[
+ {n:'Kev S.',z:'Henderson',sk:['repair','install'],note:'Top producer',jobs:[[8,2,'Spring + rollers','done'],[10.5,2.5,'Opener install','working'],[13.5,3,'New door install','sched'],[17,1.5,'Off-track door','sched']]},
+ {n:'Marco R.',z:'Henderson',sk:['repair','install'],note:'Senior',jobs:[[8,2,'Opener repair','done'],[10.5,1.5,'Tune-up','done'],[13,2,'Opener install','sched']]},
+ {n:'Dave P.',z:'Summerlin',sk:['repair'],note:'3 yrs',jobs:[[8,1.5,'Spring replace','done'],[10,1.5,'Cable repair','done'],[12,1.5,'Tune-up','working'],[15,1,'Sensor repair','sched']]},
+ {n:'Tina M.',z:'Northwest',sk:['repair','install'],note:'5 yrs',jobs:[[7.5,3,'Door install','done'],[11,1.5,'Spring replace','working'],[13.5,1.5,'Panel repair','sched']]},
+ {n:'Luis G.',z:'Southwest',sk:['repair'],note:'New, 6 wks',jobs:[[9,2,'Tune-up','done'],[12,2,'Spring replace','working']]}
+];
+const baseQueue=()=>[
+ {id:1,t:'Door stuck open, home not secure',z:'Summerlin',d:1.5,ty:'repair',em:true},
+ {id:2,t:'New opener install, quote already approved',z:'Henderson',d:3,ty:'install'},
+ {id:3,t:'Callback: door won\'t close, spring job last Friday',z:'Summerlin',d:1,ty:'recall',orig:'Dave P.'},
+ {id:4,t:'Noisy door, tune-up',z:'Northwest',d:1,ty:'repair'}
+];
+let techs,queue,sel=null,logs=[],pts=0,tries=0;
+function slot(tech,d){
+  const js=tech.jobs.map(j=>[j[0],j[0]+j[1]]).sort((a,b)=>a[0]-b[0]);
+  let t=NOW;
+  for(const [s,e] of js){ if(e<=t) continue; if(s-t>=d) return t; t=Math.max(t,e); }
+  return t;
+}
+function drawBoard(){
+  const hrs=[];for(let h=START;h<=END;h+=1)hrs.push(`<span style="left:${(h-START)/(END-START)*100}%">${fmt(h).replace(':00','')}</span>`);
+  $('#boardEl').innerHTML=`<div class="hours"><div></div><div class="hrs">${hrs.join('')}</div></div>`+techs.map((t,i)=>`
+   <div class="row${sel?' pick':''}" data-i="${i}"><div class="who"><b>${esc(t.n)}</b><small>${esc(t.z)} · ${esc(t.note)}${t.sk.includes('install')?' · installs':''}</small></div>
+   <div class="lane"><div class="now" style="left:${(NOW-START)/(END-START)*100}%"></div>${t.jobs.map(j=>`<div class="job ${j[3]}" style="left:${(j[0]-START)/(END-START)*100}%;width:${j[1]/(END-START)*100}%" title="${esc(j[2])} ${fmt(j[0])}">${esc(j[2])}</div>`).join('')}</div></div>`).join('');
+  document.querySelectorAll('.row').forEach(r=>r.addEventListener('click',()=>assign(+r.dataset.i)));
+  $('#queue').innerHTML=queue.map(q=>`<button data-id="${q.id}" class="${sel===q.id?'sel':''}${q.done?' placed':''}" ${q.done?'disabled':''}><b>${esc(q.t)}</b>${q.em?'<span class="tag em">Emergency</span>':''}${q.ty==='recall'?'<span class="tag">Callback</span>':''}<br><span class="note">${esc(q.z)} · ${q.d} hr · ${q.ty==='install'?'needs installer':q.ty==='recall'?'original tech: '+esc(q.orig):'repair'}</span></button>`).join('');
+  document.querySelectorAll('#queue button').forEach(b=>b.addEventListener('click',()=>{sel=+b.dataset.id;drawBoard();}));
+  $('#score').textContent=`Score ${pts} of ${tries}`;
+  $('#log').innerHTML=logs.length?logs.map(l=>`<div class="${l[0]}">${l[1]}</div>`).join(''):'<div>Nothing dispatched yet.</div>';
+}
+function assign(i){
+  if(!sel) return;
+  const q=queue.find(x=>x.id===sel),t=techs[i];
+  if(t.sk.indexOf('install')<0&&q.ty==='install'){logs.unshift(['b',`<b>Problem:</b> ${esc(t.n)} isn't an installer. Sending him burns a truck roll and the customer's afternoon. Pick a tech who installs.`]);tries++;drawBoard();return;}
+  const s=slot(t,q.d),e=s+q.d;let cls='g',msg=[];
+  if(q.ty==='recall'&&t.n!==q.orig){cls='o';msg.push(`works, but ${esc(q.orig)} did the original job. Send him back so he owns the callback, then review the checklist with him today.`);}
+  if(q.z!==t.z){cls=cls==='g'?'o':cls;msg.push(`cross-town drive from ${esc(t.z)} to ${esc(q.z)}, about 40 minutes of unpaid windshield time.`);}
+  if(q.em&&s>NOW+1.5){cls='b';msg.push(`emergency waits until ${fmt(s)}. A homeowner with an open garage can't wait that long. Find someone who can be there sooner.`);}
+  if(e>END){cls=cls==='b'?'b':'o';msg.push(`runs to ${fmt(e)}, past close. Overtime, and a tired tech skips steps.`);}
+  t.jobs.push([s,q.d,q.t.split(',')[0],'new']);q.done=true;sel=null;tries++;if(cls==='g')pts++;
+  const head=cls==='g'?'Good call':cls==='o'?'Workable':'Problem';
+  logs.unshift([cls,`<b>${head}:</b> ${esc(t.n)} at ${fmt(s)}${msg.length?', '+msg.join(' Also, '):'. In zone, has the skill and the time.'}`]);
+  if(queue.every(x=>x.done)) logs.unshift(['g',`<b>Board cleared.</b> ${pts} of ${tries} were clean calls. Talk through it like this tomorrow: skill first, then drive time, then capacity, and the original tech owns his callback.`]);
+  drawBoard();
+}
+function reset(){techs=baseTechs();queue=baseQueue();sel=null;logs=[];pts=0;tries=0;drawBoard();}
+$('#reset').addEventListener('click',reset);
+reset();
+
+/* ---------- drills ---------- */
+const D=[
+ {m:'Pricing vs. your top producer',q:'Day 40. Kev does 30% of revenue. You\'ve blocked 4 of his unapproved discounts this month. He says a competitor offered him more and he\'ll leave unless you "stop micromanaging his sales." The owner texts you: "Don\'t lose Kev."',o:[
+  ['Give Kev authority to discount up to 10% on his own, keep the rule for everyone else, and tell the owner Kev is staying.',0,'You just told the crew the standard has a price. Every tech wants a carve-out by Friday.'],
+  ['Hold the rule. Show Kev what discounts cost his commission, offer a way to earn more without them, and brief the owner first.',3,'Holds the standard, gives Kev a reason to stay that doesn\'t cost margin, and gets to the owner before Kev does.'],
+  ['Hold the rule, tell Kev you\'d rather lose him than the standard, and start recruiting a replacement tech this week just in case.',1,'Right standard, wrong delivery. You may lose 30% of revenue over tone, and the owner is still unmanaged.'],
+  ['Sit down with Kev and the owner together, lay out both sides fairly, and let the owner make the final call on discount authority.',0,'"No committee between you and a decision." Handing this up on day 40 says you can\'t carry the hard calls.']],
+  t:'Can you hold a standard against your best producer and the owner\'s nerves, without losing the producer?'},
+ {m:'After hours, short-handed',q:'Saturday 9:15 pm. Door stuck open, a 78-year-old woman alone, her car inside. On-call isn\'t answering. Luis picks up: six weeks in, never done a torsion spring alone. Kev picks up too, but he\'s had a few beers at a barbecue.',o:[
+  ['Send Luis alone with Kev on the phone talking him through the spring step by step, and check in with both of them every 20 minutes.',0,'A rookie on a torsion spring at night, coached by a guy who\'s been drinking. That\'s how someone gets hurt.'],
+  ['Drive out with Luis and supervise. If the spring can\'t be done safely tonight, lock the door down and come back at 7 am.',3,'Customer secured, nobody unsafe on a spring, and you own the night. The on-call miss is a separate conversation.'],
+  ['Send Kev. He says he\'s fine, he\'s your most experienced tech, and the customer is elderly and alone, so speed matters most tonight.',0,'A tech who\'s been drinking, on a spring, in a company truck. One accident is a lawsuit. Never.'],
+  ['Call her, make sure she\'s safe, help her close the door by hand if it\'s not the spring, and book the first slot Sunday morning.',1,'Safe for your people, but walking a homeowner through her door is risky, and if it won\'t close she sits open all night.']],
+  t:'Safety, the customer and your people under pressure. Do you show up yourself?'},
+ {m:'Margin is slipping',q:'Month 2. Gross margin fell from 48% to 44%. Revenue is flat, average ticket is the same, discounts are zero, and the job mix is a little heavier on installs. What do you check first?',o:[
+  ['Pull supplier invoices for the last 60 days and compare parts cost by item against the cost built into the price book.',3,'Flat ticket, no discounts and more installs points straight at parts cost creep. Start where the evidence points.'],
+  ['Pull overtime and hours per job for every tech for the last 60 days and look for labor creeping up on the installs.',1,'Worth checking second. But nothing you were told points to longer jobs or overtime.'],
+  ['Bring the techs in, walk them through the margin drop, and push them to present the Best option on every single call.',0,'Selling harder doesn\'t fix a cost problem. Diagnose before you prescribe.'],
+  ['Raise the price book 5% across the board now so margin recovers this month, then dig into the cause once you have time.',0,'You might hurt booking and close rates and hide the real issue. Find the cause first.']],
+  t:'Do you diagnose from numbers before acting?'},
+ {m:'The high ticket that isn\'t',q:'Your highest-ticket tech ($910 average) got three one-star reviews this month, all saying "pressure." One customer called about an $89 tune-up that became $1,400. He also has the lowest callback rate on the team.',o:[
+  ['Leave him alone. Highest ticket and fewest callbacks means he\'s doing the work right, and three reviews in a month is noise.',0,'Three in a month with the same word is a pattern, and customer trust is the asset you need to protect.'],
+  ['Listen to his recorded calls and ride along this week before deciding anything. Make the $1,400 customer whole if it was oversold.',3,'Big tickets are fine if the customer chose. Find out which it was, and fix the customer first.'],
+  ['Require approval on any of his tickets over $700 for the next 30 days, so you can see what he\'s selling before it closes.',1,'Protects customers but punishes the result, not the behavior, and slows down every good sale.'],
+  ['Write him up for the reviews today so the crew sees the standard applies to top producers too, then review his calls next week.',0,'Tempting, because "top producers included." But discipline before facts. If he followed the process, you punished your best seller.']],
+  t:'Can you tell good selling from bad, and protect the brand without guessing?'},
+ {m:'Your authority',q:'Day 30. You had the same-day talk with Kev about skipping the safety cable. Next morning at the huddle, the owner tells the crew that Kev "is the best we\'ve got, let\'s not nitpick."',o:[
+  ['Let it go this time. The owner just met Kev\'s numbers, and fighting him in week four costs you more than one safety cable.',0,'Every standard you set in 30 days is gone. The crew now knows the owner is the appeal court.'],
+  ['Correct it right there at the huddle, calmly, so the crew hears that the safety standard still stands no matter who said what.',0,'Right point, wrong room. You embarrassed the owner in front of the team.'],
+  ['Ask the owner for 15 minutes privately today. Explain the safety risk and agree he backs your standards in public.',3,'Private, specific, about risk and not ego. Agree on expectations for public alignment.'],
+  ['Send the owner a short email today laying out the safety risk and the charter, so the agreement is in writing before you talk.',1,'Documented, but cold. Talk first, then write down what you agreed.']],
+  t:'Can you manage up without blowing up?'},
+ {m:'Supply',q:'Your spring supplier says the next shipment is 12 days late. You have 4 days of the two most common sizes. Spring jobs are 35% of revenue.',o:[
+  ['Count every truck and the warehouse today, move stock where it\'s needed, and order a bridge supply elsewhere.',3,'Facts first, then short-term supply. Order enough to bridge the gap.'],
+  ['Order 60 days of springs from a second supplier today at whatever price they quote, so this never happens again.',1,'Fixes supply, but buries cash and margin in inventory, and you still don\'t know what\'s on the trucks.'],
+  ['Pause booking spring jobs for 12 days and tell the CSRs to book tune-ups and opener work instead to keep techs busy.',0,'Hands 35% of revenue to competitors. A customer with a broken spring calls the next company.'],
+  ['Keep booking normally. Suppliers usually beat their late estimates, and you can sort out shortages job by job as they happen.',0,'You\'d be booking jobs you can\'t finish. Second trips and angry customers in a week.']],
+  t:'Do you protect revenue and the customer when supply breaks?'},
+ {m:'Two emergencies, one tech',q:'6:40 pm, two calls at once. A: door stuck open, nobody home, owner calling from out of town. B: door closed, car trapped, the customer needs it for a 7 am shift. One tech, 20 minutes from each.',o:[
+  ['Send the tech to the open, empty house. Call the trapped-car customer yourself and book a 6 am arrival so they make their shift.',3,'Security outranks convenience, and B still makes the shift. You calling B makes them feel handled, not bumped.'],
+  ['Send the tech to the trapped car first. That customer is home, upset and needs the car at 7 am, so it\'s the hotter call.',0,'Angry is loud, not urgent. An open, empty house can be robbed tonight.'],
+  ['Send the tech to the open house, and have the CSR tell the other customer to call a rideshare for the morning.',1,'Right order, bad handling. B gets no plan and no promise.'],
+  ['Send the tech to whichever call came in first so the board stays fair, and call the second customer with a realistic ETA.',0,'Queue order isn\'t triage.']],
+  t:'Do you triage by risk, not by who\'s loudest?'},
+ {m:'Commission',q:'The owner wants to cut tech commission from 18% to 15% to hit the margin plan. You think it will push your best techs to competitors.',o:[
+  ['Implement the cut as asked. The owner owns the margin plan, and you can show him turnover numbers later if techs start leaving.',1,'Loyal, but you didn\'t give him the risk before it hit. If two techs leave, the plan is dead anyway.'],
+  ['Tell the owner no. Cutting commission will cost you your best techs, and the margin plan isn\'t worth losing the crew over.',0,'Not your call, and no without an alternative isn\'t management.'],
+  ['Show the owner what losing two top techs would cost, propose commission tied to margin instead, then commit to his decision.',3,'Disagree with numbers, offer a better path to his goal, commit.'],
+  ['Keep current techs at 18%, put new hires on 15%, then tell the owner how much it saves over the next year.',1,'Can be the right compromise, but you decided it alone. Bring it as an option, not a done deal.']],
+  t:'Do you protect the owner\'s goal and the team at the same time?'}
+ ,{m:'Side jobs',q:'A customer calls to say thanks: your tech Dave came back on Sunday and installed a new opener for "cash, way cheaper than your office price." Dave is a solid, steady performer with no write-ups.',o:[
+  ['Confirm the facts with the customer and Dave today. If he took company customers for cash, he goes, whatever his numbers are.',3,'Using company leads, a company truck and the brand\'s customers for your own cash is theft. Confirm it first, then hold the line the same day.'],
+  ['Give Dave a final written warning, take back the commission on his next job and spot-check his customers for the next 90 days.',1,'Tempting because he\'s solid. But it tells the crew side jobs cost a warning, and every tech can do the math on that.'],
+  ['Thank the customer, let it slide this once, and remind the whole crew at Monday\'s meeting that side work isn\'t allowed.',0,'You knew and did nothing. The crew will find out, and you just set the price of stealing at zero.'],
+  ['Tell the owner and let him decide, since this is a firing decision and it affects his business and his liability directly.',0,'Brief the owner, yes. But the charter makes this your call, and accountability should follow delegated authority.']],
+  t:'Integrity calls are same-day, even with a good performer.'},
+ {m:'Vegas heat',q:'July, 114°F. Two techs ask to stop jobs at 3 pm because attics and garages are hitting 130°F. You have 9 jobs booked after 3 pm and the phones are still ringing.',o:[
+  ['Keep the schedule but require water, a cooling break every hour and buddy check-ins by text from 1 pm to close.',1,'Better than nothing, but 130°F garages after 3 pm still put people at risk, and you didn\'t change the schedule.'],
+  ['Shift the summer schedule: start at 6 am, installs before noon, afternoons for short repairs and emergencies.',3,'Fixes it at the source. You keep capacity, techs stay safe and customers still get served. Set it once for the season.'],
+  ['Let them stop at 3 pm and have the CSRs move the 9 jobs to tomorrow morning, with an apology call to each customer.',0,'Safe today, but you just cancelled nine customers and you\'ll do it again tomorrow. That\'s a schedule problem, not a one-day problem.'],
+  ['Offer a $50 heat bonus per afternoon job for anyone willing to keep working past 3 pm until the heat wave breaks.',0,'You just paid people to take a safety risk. One heat stroke costs more than a summer of bonuses.']],
+  t:'Do you fix safety at the system level, not one day at a time?'},
+ {m:'Damage claim',q:'A customer says your installer scratched her Tesla backing the door down. She wants $2,800 for body work. The tech says the scratch was already there. There are no before photos.',o:[
+  ['Apologize, get two body-shop quotes, and pay the lower one. Then make before photos of the garage a required checklist step.',3,'Without photos you can\'t prove it, and a fight costs more than the claim in reviews. Pay fairly, then close the gap so it never happens again.'],
+  ['Back your tech. Without proof the damage happened on the job, pay nothing and offer a free tune-up as a goodwill gesture.',0,'You may be right, but you\'ll lose the review war and maybe a small-claims case. You\'re also out of options if she has a dash cam.'],
+  ['Send it to the company\'s insurance and let the adjuster handle it, so neither you nor the tech is in the middle of it.',1,'Reasonable for a big claim, but slow, and it can raise premiums over $2,800. The customer waits weeks and posts about it.'],
+  ['Pay the $2,800 today without question, and dock the installer half of it from his commission over the next month.',0,'Paying fast is fine. Docking a tech for something nobody can prove will cost you the tech and the crew\'s trust.']],
+  t:'Protect the brand, be fair to the tech, then fix the process gap.'},
+ {m:'Who gets the big jobs',q:'Three techs complain that dispatch gives Kev all the install leads, so he earns the most. Kev\'s close rate on installs is 62%. Theirs average 38%.',o:[
+  ['Rotate install leads evenly among all techs for 60 days so everyone gets a fair shot, then compare close rates.',1,'Fair on paper, but you\'d knowingly hand leads to lower close rates and lose real revenue.'],
+  ['Keep installs with the best closer. Coach the others on their numbers and give more leads to whoever hits target.',3,'Leads follow results, and the path to more is open and measurable. That\'s how commission shops keep good techs and grow the rest.'],
+  ['Tell them the dispatch board is a business decision, not a popularity contest, and that you won\'t discuss it further.',0,'True but deaf. Three of five techs feeling cheated on pay is a turnover problem by next month.'],
+  ['Split it: Kev gets every lead over $3,000, and the rest of the installs rotate evenly among the other techs.',0,'Sounds balanced, but it\'s a rule with no tie to performance and nothing anyone can earn.']],
+  t:'Can you be fair without being equal, and explain it to people paid on commission?'},
+ {m:'Data you can\'t trust',q:'Week 2. You pull tech scorecards and the numbers look wrong: techs mark jobs complete hours late, skip notes and put parts on the wrong job. Your Day 90 goal is to know every tech\'s numbers.',o:[
+  ['Spend a week cleaning up the last three months of data yourself, so you have a clean baseline before you change anything.',0,'The old data is gone. You\'d burn a week on the past while the bad habits keep making new bad data.'],
+  ['Set the standard for status, notes and parts, train it Monday, and check every tech\'s jobs daily for two weeks.',3,'Fix the input, not the report. Daily checks for two weeks make it a habit. Clean numbers start the day the habit does.'],
+  ['Tie 10% of each tech\'s commission to clean job records starting next pay period, so the money makes it stick.',1,'It might work, but changing pay in week 2 before you\'ve trained anyone looks like a penalty, and techs will fight it.'],
+  ['Ask the office team to enter and correct the techs\' job data every evening so the field can focus on customers.',0,'You\'d add labor cost forever and the data still comes in late. The tech on site is the only one who knows what happened.']],
+  t:'Systems first: do you fix the habit or the report?'},
+ {m:'Review crisis',q:'A customer posts a one-star review with a video of your tech arguing with her about the price. It has 40,000 views on local social media by noon.',o:[
+  ['Reply publicly within the hour: own it and apologize. Call her directly, then deal with the tech today.',3,'Speed and ownership stop the bleeding. The public reply is for the next 40,000 viewers, not just her.'],
+  ['Stay quiet publicly to avoid feeding it, call the customer privately to settle, and post nothing until it blows over.',1,'Settling is right. Silence while it spreads looks like you don\'t care, and that\'s the story people repeat.'],
+  ['Post a reply explaining the price was correct per the price book and the tech followed company policy on discounts.',0,'You might be right on the price and still lose. Arguing with a viral customer in public is how one bad day becomes a month.'],
+  ['Pass it to the corporate brand team since it affects the national name, and wait for their guidance before responding.',0,'Loop them in, yes. Waiting hours for permission while it spreads is the worst outcome.']],
+  t:'Do you own a public mistake fast, and handle the tech separately?'},
+ {m:'Wrong part, again',q:'For the third time this month, a tech arrived without the right part and had to come back. Each time it was a different tech.',o:[
+  ['Talk to each of the three techs about checking their own truck stock every morning before they roll out.',1,'Fair, but it was three different techs. When everyone makes the same mistake, it\'s the system, not the people.'],
+  ['Check truck stock against 90 days of jobs, set minimums by part, and add a weekly restock check.',3,'Different techs, same failure means it\'s the system. Fix the stock list to match the work, and make restocking routine.'],
+  ['Have CSRs ask more diagnostic questions on the phone so techs know exactly which parts to bring for each job.',0,'Helps a little, but customers can\'t diagnose springs and openers on a call. The truck has to carry what the work needs.'],
+  ['Stock every truck with double of everything for 30 days, then pull back once you see what actually gets used.',0,'It solves the symptom by tying up cash in parts and probably losing some. Use the job history you already have.']],
+  t:'One failure is a person, a pattern is a system. Do you know the difference?'},
+ {m:'Your first week',q:'Monday, day one. The owner hands you the keys and says, "It\'s yours." You have five techs, three CSRs, a warehouse guy and a full board.',o:[
+  ['Meet everyone one on one, ride with each tech, sit with the CSRs, pull the numbers, and change nothing major for two weeks.',3,'Learn the work before you change it. Respect from techs comes from showing up in the truck, not from a memo.'],
+  ['Hold a kickoff meeting, roll out your standards on day one, and tell everyone what will be measured starting this week.',0,'Standards before understanding. You\'ll write rules that don\'t fit the work, and the crew decides you don\'t know the trade.'],
+  ['Spend the first week in the office building SOPs and a KPI dashboard, so you have the system ready before you meet the crew.',0,'You\'d build the system without the people who run it. The best SOPs come from watching the work.'],
+  ['Pick the one biggest problem the owner names, fix it fast this week to earn credibility, then meet the team after.',1,'A quick win helps, but fixing something before you understand the operation risks fixing the wrong thing.']],
+  t:'Do you learn before you change?'}
+];
+
+/* shuffle option order once so the best answer isn't in a fixed spot */
+D.forEach(d=>{for(let i=d.o.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[d.o[i],d.o[j]]=[d.o[j],d.o[i]];}});
+let di=0,answered={},revealed={},drafts={},timer=null,left=60;
+function total(){let p=0;for(const k in answered)p+=D[k].o[answered[k]][1];return p;}
+function drawDrill(){
+  clearInterval(timer);
+  const d=D[di],a=answered[di],rv=revealed[di];
+  const best=d.o.findIndex(o=>o[1]===3);
+  let body;
+  if(!rv){
+    left=60;
+    body=`<label for="draft" class="note">Your answer first. Type it or say it out loud. Options unlock when you're done or the clock runs out.</label>
+    <textarea id="draft" rows="4">${esc(drafts[di]||'')}</textarea>
+    <div class="nav"><span class="stat" id="clock">60s</span><button id="start">Start 60-second clock</button><button id="show">Show options</button></div>`;
+  }else{
+    body=`${drafts[di]?`<div class="fb on" style="margin:0 0 12px"><span class="note">Your answer</span><p style="margin:4px 0 0">${esc(drafts[di])}</p></div>`:''}
+    <div class="q">${d.o.map((o,i)=>{const lab=a===undefined?'':o[1]===3?' (best)':o[1]===1?' (partial)':' (miss)';return `<button data-i="${i}" class="${a===i?'sel':''}" ${a!==undefined?'disabled':''}>${esc(o[0])}<b>${lab}</b></button>`}).join('')}</div>
+    ${a!==undefined?`<div class="fb on"><b class="${d.o[a][1]===3?'right':'wrong'}">${d.o[a][1]===3?'Best answer. 3 points.':d.o[a][1]===1?'Defensible, not the best. 1 point.':'That one costs you. 0 points.'}</b><p style="margin:6px 0 0">${esc(d.o[a][2])}</p>
+    ${a!==best?`<p style="margin:10px 0 0"><b style="font-size:17px">The best answer:</b> ${esc(d.o[best][2])}</p>`:''}
+    <p style="margin:10px 0 0" class="note">What she's testing: ${esc(d.t)}</p></div>`:''}`;
+  }
+  $('#drill').innerHTML=`<span class="meta">Drill ${di+1} of ${D.length} · ${esc(d.m)}</span><h3>${esc(d.q)}</h3>${body}
+  <div class="nav"><button id="prev" ${di?'':'disabled'}>Previous</button><button id="next" ${di<D.length-1?'':'disabled'}>Next</button><button id="dreset">Start over</button></div>`;
+  if(!rv){
+    $('#draft').addEventListener('input',e=>{drafts[di]=e.target.value;});
+    $('#show').addEventListener('click',()=>{revealed[di]=true;drawDrill();});
+    $('#start').addEventListener('click',()=>{clearInterval(timer);left=60;$('#clock').textContent='60s';timer=setInterval(()=>{left--;const c=$('#clock');if(c)c.textContent=left+'s';if(left<=0){clearInterval(timer);revealed[di]=true;drawDrill();}},1000);$('#draft').focus();});
+  }else{
+    document.querySelectorAll('#drill .q button').forEach(b=>b.addEventListener('click',()=>{answered[di]=+b.dataset.i;drawDrill();}));
+  }
+  $('#prev').addEventListener('click',()=>{di--;drawDrill();});
+  $('#next').addEventListener('click',()=>{di++;drawDrill();});
+  $('#dreset').addEventListener('click',()=>{di=0;answered={};revealed={};drafts={};drawDrill();});
+  const n=Object.keys(answered).length;
+  $('#dscore').textContent=`${total()} of ${n*3} points`;
+}
+drawDrill();
+
+/* ---------- scorecards ---------- */
+const T=[
+ ['Kev S.',14200,18,62,1,3,4,'Same-day conversation. Best numbers on the board, and 4 unapproved discounts. The standard applies to him first, or nobody follows it.'],
+ ['Tina M.',12400,17,58,1,2,0,'No action beyond praise. On standard everywhere. Ask her what she does on the first walk-around so you can teach it.'],
+ ['Marco R.',11800,20,55,0,5,0,'Recognize him. Zero callbacks and the most memberships. Make him your ride-along trainer.'],
+ ['Dave P.',7900,21,34,3,0,0,'Coach this week. Low ticket, low close rate, 3 callbacks: he\'s skipping the inspection and the options. Ride along, review his calls, then check the checklist on his next jobs.'],
+ ['Luis G.',4100,11,41,1,0,0,'Training plan, not discipline. Six weeks in, slow but learning. Pair him with Marco, set 30-day targets, review weekly.']
+];
+$('#sc').innerHTML='<thead><tr><th>Tech</th><th>Revenue</th><th>Jobs</th><th>Avg ticket</th><th>Close rate</th><th>Callbacks</th><th>Memberships</th><th>Unapproved discounts</th></tr></thead><tbody>'+T.map(t=>{const at=Math.round(t[1]/t[2]);return `<tr><td>${t[0]}</td><td>$${t[1].toLocaleString()}</td><td>${t[2]}</td><td class="${at<500?'flag':''}">$${at}</td><td class="${t[3]<45?'flag':''}">${t[3]}%</td><td class="${t[4]>=2?'flag':''}">${t[4]}</td><td>${t[5]}</td><td class="${t[6]>0?'flag':''}">${t[6]}</td></tr>`}).join('')+'</tbody>';
+$('#reads').innerHTML=T.map(t=>`<details><summary>My read on ${t[0]}</summary><p style="margin:8px 0 4px">${esc(t[7])}</p></details>`).join('');
+
+/* ---------- price book ---------- */
+const P=[
+ {n:'Good',p:389,c:120,i:['Replace the broken spring','Safety check']},
+ {n:'Better',p:549,c:165,i:['Replace both springs (matched pair)','Lube and tune-up','Safety check']},
+ {n:'Best',p:849,c:255,i:['High-cycle springs, both sides','New nylon rollers','Tune-up and safety check','1-year maintenance membership']}
+];
+let po=2;
+function drawPrice(){
+  $('#opts').innerHTML=P.map((o,i)=>`<button class="card opt ${po===i?'sel':''}" data-i="${i}" style="text-align:left"><span class="note">${o.n}</span><div class="p">$${o.p}</div><ul>${o.i.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></button>`).join('');
+  document.querySelectorAll('.opt').forEach(b=>b.addEventListener('click',()=>{po=+b.dataset.i;drawPrice();}));
+  const o=P[po],d=+$('#disc').value,price=o.p*(1-d/100),gm0=(o.p-o.c)/o.p*100,gm=(price-o.c)/price*100,lost=o.p-price;
+  $('#dv').textContent=d+'%';
+  $('#gm').textContent=gm.toFixed(0)+'%';
+  $('#dmsg').innerHTML=d?`Price drops to <b>$${price.toFixed(0)}</b>. Needs your approval. Better move: offer the ${po?P[po-1].n:'Good'} option at full price.`:'Full price. No approval needed.';
+  $('#gmd').innerHTML=d?`Down from ${gm0.toFixed(0)}%. That's <b>$${lost.toFixed(0)}</b> of pure profit gone. Every dollar of discount comes straight off the bottom line.`:`Price $${o.p}, cost $${o.c}. Sample numbers.`;
+}
+$('#disc').addEventListener('input',drawPrice);
+drawPrice();
+
+/* ---------- terms ---------- */
+const G=[
+ ['Dispatch board','The live view of every tech\'s day: jobs, statuses and arrival windows. Your screen all day.'],
+ ['Arrival window','The time range promised to the customer, like 8 to 10 am. Missing it costs you reviews.'],
+ ['Capacity','How many jobs the board can actually handle by tech, zone and job type. Booking should only offer windows you can cover.'],
+ ['Job type / business unit','How jobs are categorized (repair, install, maintenance) so revenue and margin can be tracked by line.'],
+ ['Price book','The approved list of services and parts with set prices. Techs price from it, not from their gut.'],
+ ['Options (Good / Better / Best)','Several estimate choices presented on every call. They raise average ticket without pressure.'],
+ ['Average ticket','Revenue divided by completed jobs. The first number to watch per tech.'],
+ ['Close rate / conversion','Sold estimates divided by estimates presented. Low means the process is being skipped.'],
+ ['Callback / recall','A job that comes back for the same problem. Usually free, always a root-cause review.'],
+ ['Membership','A maintenance plan customers pay for. Steady revenue, repeat visits and loyal customers.'],
+ ['Booking rate','Calls booked divided by calls that could have been booked. This is how you measure CSRs.'],
+ ['Truck stock','Parts each truck carries. Accurate stock means first-visit fixes.']
+];
+$('#termList').innerHTML=G.map(g=>`<div><b>${esc(g[0])}</b><p>${esc(g[1])}</p></div>`).join('');
+}
+</script>
+</body>
+</html>

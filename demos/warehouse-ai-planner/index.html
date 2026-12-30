@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Warehouse AI Planner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: plain, blunt, shop-floor; a consultant's worksheet, not a SaaS ad
+   IDEA: a warehouse job ticket / readiness tag: you tick the boxes, the tag tells you what's cleared
+   PICTURE: live result panel: stage ladder (Fix > Standardize > Measure > Improve > Automate) + big monthly number
+   COLOUR and TYPE: Charcoal, brass, forest green on warm paper; Oswald headings, Inter body
+   LAYOUT: charcoal header band; inputs left, sticky results right; play cards; sources; CTA band */
+:root{color-scheme:light dark;
+--bg:light-dark(#F6F3EC,#1C1C1B);--card:light-dark(#FFFFFF,#262625);--ink:light-dark(#2B2B2B,#EFEBE2);--sub:light-dark(#555149,#B9B3A6);
+--line:light-dark(#D9D3C5,#3A3936);--char:#2B2B2B;--brass:light-dark(#8A6A35,#D4B47E);--green:light-dark(#2F5D46,#6FB08F);--greenbg:#2F5D46;--lock:light-dark(#EDE8DC,#2E2D2B)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Oswald,Impact,sans-serif;font-weight:600;line-height:1.05;margin:0;text-wrap:balance}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header{background:var(--char);color:#F6F3EC}
+.brand{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.logo{width:48px;height:48px;background:#F6F3EC;border-radius:5px;display:flex;align-items:center;justify-content:center;gap:1px;font:700 27px/1 Oswald,sans-serif;flex:none}
+.logo b:nth-child(1){color:#2B2B2B}.logo b:nth-child(2){color:#9A7740}.logo b:nth-child(3){color:#2F5D46}
+.bname{font:600 18px Oswald,sans-serif;letter-spacing:.06em}
+.tag{color:#D4B47E;font-size:14px;margin-left:auto}
+header h1{font-size:clamp(34px,5vw,52px);margin-top:28px;text-transform:uppercase}
+header p{max-width:680px;color:#DDD7CA;margin:12px 0 0}
+.stripe{height:6px;background:var(--greenbg)}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,420px);gap:28px;align-items:start}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:22px}
+.card+.card{margin-top:18px}
+h2{font-size:26px;margin-bottom:6px}
+.note{color:var(--sub);font-size:14px;margin:0 0 14px}
+.stage{border-top:1px solid var(--line);padding:12px 0}
+.stage:first-of-type{border-top:0}
+.sname{font:600 15px Oswald,sans-serif;color:var(--green);letter-spacing:.03em;margin-bottom:4px}
+label.chk{display:flex;gap:12px;align-items:flex-start;padding:8px 0;cursor:pointer;min-height:44px}
+label.chk input{width:22px;height:22px;flex:none;margin:1px 0 0;accent-color:var(--greenbg)}
+.nums{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+@media(max-width:520px){.nums{grid-template-columns:minmax(0,1fr)}}
+.nums label{font-size:14px;font-weight:600;display:block}
+.nums small{display:block;color:var(--sub);font-weight:400;font-size:13px}
+.nums input{width:100%;margin-top:6px;font:16px Inter,sans-serif;padding:10px 12px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);min-height:44px}
+input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--brass);outline-offset:2px}
+.res{position:sticky;top:16px}
+@media(max-width:900px){.res{position:static}}
+.ladder{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:14px 0 6px}
+.rung{height:44px;border-radius:4px;background:var(--lock);display:flex;align-items:center;justify-content:center;font:500 12px Oswald,sans-serif;color:var(--sub);text-align:center;padding:0 2px;letter-spacing:.02em}
+.rung.on{background:var(--greenbg);color:#fff}
+.rung.next{outline:2px solid var(--brass);color:var(--ink)}
+.big{font:700 clamp(40px,6vw,56px)/1 Oswald,sans-serif;color:var(--green);margin:18px 0 2px;white-space:nowrap}
+.sm{font-size:14px;color:var(--sub)}
+.start{background:var(--lock);border-radius:6px;padding:12px 14px;margin-top:14px}
+.start b{display:block;font-size:15px}
+.rank{list-style:none;padding:0;margin:14px 0 0}
+.rank li{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
+.rank li span:last-child{white-space:nowrap;font-weight:600}
+.rank li.lk{color:var(--sub)}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:6px;border:0;font:600 15px Inter,sans-serif;cursor:pointer;text-decoration:none}
+.btn.g{background:var(--greenbg);color:#fff}.btn.o{background:transparent;color:var(--ink);border:1.5px solid var(--ink)}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.plays{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:16px;margin-top:18px}
+.play{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:20px;display:flex;flex-direction:column;gap:8px}
+.play.locked{background:var(--lock)}
+.play h3{font-size:21px}
+.pill{align-self:flex-start;font-size:12px;font-weight:600;padding:3px 9px;border-radius:99px;background:var(--greenbg);color:#fff}
+.play.locked .pill{background:transparent;color:var(--sub);border:1px solid var(--sub)}
+.money{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:4px}
+.money div{font-size:12px;color:var(--sub)}
+.money b{display:block;font:600 18px Oswald,sans-serif;color:var(--ink);white-space:nowrap}
+.tools{font-size:14px;margin:0;padding-left:18px}
+.tools a{color:var(--green)}
+.cta{background:var(--greenbg);color:#fff}
+.cta h2{font-size:clamp(28px,4vw,40px)}
+.cta p{max-width:640px;color:#E7EFE9}
+.src{font-size:14px;color:var(--sub);columns:2 320px;padding-left:18px}
+.src a{color:var(--green)}
+#toast{font-size:14px;color:var(--green);min-height:20px;margin-top:6px}
+</style>
+</head>
+<body>
+<header>
+  <div class="band wrap">
+    <div class="brand"><div class="logo" aria-hidden="true"><b>E</b><b>E</b><b>E</b></div><span class="bname">MATTHEW MAHONEY</span><span class="tag">Operations transformation portfolio</span></div>
+    <h1>Warehouse AI Planner</h1>
+    <p>Tick what's true on your floor and fill in a few numbers. You'll see your readiness stage, which AI tools are cleared for you now, what they cost, and a rough monthly payback. Anything you're not ready for stays locked until the basics are fixed.</p>
+  </div>
+  <div class="stripe"></div>
+</header>
+
+<main class="band wrap">
+  <div class="grid">
+    <div>
+      <section class="card" aria-labelledby="h-ready">
+        <h2 id="h-ready">1. How ready is your floor?</h2>
+        <p class="note">Two checks per stage. Each stage has to be solid before the next one counts.</p>
+        <div id="checks"></div>
+      </section>
+      <section class="card" aria-labelledby="h-nums">
+        <h2 id="h-nums">2. Your numbers</h2>
+        <p class="note">Sample numbers are filled in for a 20-person warehouse. Replace them with yours.</p>
+        <div class="nums" id="nums"></div>
+      </section>
+    </div>
+
+    <aside class="res card" aria-live="polite">
+      <h2>Your result</h2>
+      <div class="ladder" id="ladder"></div>
+      <div class="sm" id="stageTxt"></div>
+      <div class="big" id="total">$0</div>
+      <div class="sm">estimated net savings per month from the tools you're cleared for</div>
+      <div class="start" id="start"></div>
+      <ul class="rank" id="rank"></ul>
+      <div class="row"><button class="btn g" id="copy" type="button">Copy my results</button><a class="btn o" href="#checkup">Implementation readiness</a></div>
+      <div id="toast"></div>
+    </aside>
+  </div>
+
+  <section style="margin-top:44px" aria-labelledby="h-plays">
+    <h2 id="h-plays">3. The six AI plays for a small warehouse</h2>
+    <p class="note">Savings are rough estimates from your numbers and the assumptions on each card. Pricing and savings are historical illustrative estimates from the original prototype, not current quotes or verified outcomes.</p>
+    <div class="plays" id="plays"></div>
+  </section>
+</main>
+
+<section class="cta" id="checkup"><div class="band wrap"><h2>Implementation readiness</h2><p>Validate operating inputs, test assumptions and establish human review before selecting or deploying AI tools.</p></div></section>
+
+<section class="band wrap" aria-labelledby="h-src">
+  <h2 id="h-src" style="font-size:22px">Sources for prices and benchmarks</h2>
+  <ul class="src">
+    <li><a href="https://g2.com/products/prediko-inventory-management/pricing">Prediko pricing (G2)</a>: from $49/mo</li>
+    <li><a href="https://www.prediko.io/forecasting-demand-planning/ai-powered-inventory-forecasting-tools">Cin7 ForesightAI comparison (Prediko)</a>: Cin7 from $349/mo</li>
+    <li><a href="https://dupple.com/learn/best-ai-invoice-tools">Dupple, AI invoice tools</a>: Parseur benchmark, $12–20 manual vs ~$2.36 with AI per invoice</li>
+    <li><a href="https://veryfi.com/pricing">Veryfi pricing</a>: free up to 100 docs/mo; bills of lading supported</li>
+    <li><a href="https://support.800.com/hc/en-us/articles/47534876054285">800.com AI Agent plans</a>: $59/mo, 250 minutes</li>
+    <li><a href="https://www.cloudtalk.io/blog/how-much-does-ai-answering-service-cost/">CloudTalk, AI answering cost</a>: most small businesses pay $50–200/mo</li>
+    <li><a href="https://www.extensiv.com/blog/extensiv-vs-shiphero">Extensiv vs ShipHero</a>: ShipHero AI Picking, walking cut up to 30% (vendor claim)</li>
+    <li><a href="https://softwareconnect.com/warehouse-management/shiphero/">ShipHero pricing (SoftwareConnect)</a>: $1,995/mo, best above 500 orders/mo</li>
+    <li><a href="https://dupple.com/learn/best-warehouse-management-software">Dupple, WMS compared</a>: Fishbowl Warehouse from $329/mo</li>
+    <li><a href="https://www.spot.ai/blog/top-ai-camera-systems-for-warehousing-2025">Spot AI, warehouse AI cameras</a>: subscriptions $199–499 per camera/yr</li>
+    <li><a href="https://www.supplychain247.com/article/small-warehouses-artificial-intelligence-budget-zebra-technologies">SupplyChain247 / Zebra</a>: "If you haven't digitized your operations, AI can do nothing."</li>
+  </ul>
+  <p class="sm">AI assistant pricing (Claude, ChatGPT team plans, about $25–30 per user/mo) is approximate. This tool gives estimates, not financial advice.</p>
+</section>
+
+<script>
+{
+const STAGES=['Fix','Standardize','Measure','Improve','Automate'];
+const CHECKS=[
+ ['Inventory matches the system within about 2%','Safety, blocked aisles and broken equipment are under control day to day'],
+ ['Written SOPs for receiving, picking and shipping','Every shift is trained the same way, with a clear handoff'],
+ ['We track accuracy, on-time shipping and labor hours every week','Orders, stock and purchasing live in a system, not on paper'],
+ ['Slotting was reviewed in the last year (fast movers up front)','We know where labor walks, waits or touches stock twice'],
+ ['Our core processes have been stable for 3+ months','One person owns our AI tools and checks their work']
+];
+const NUMS=[
+ ['sup','Supervisors / leads',3,'people writing handoffs and reports'],
+ ['pick','Pickers',8,'full-time equivalents'],
+ ['wage','Loaded labor cost',28,'$ per hour, wage plus taxes and benefits'],
+ ['orders','Orders shipped',3000,'per month'],
+ ['docs','Invoices + bills of lading',400,'paper or PDF documents keyed in per month'],
+ ['calls','Inbound calls',300,'order status, "where is my truck", after hours'],
+ ['inv','Inventory value',1500000,'$ on hand'],
+ ['cams','IP cameras on the floor',8,'existing cameras']
+];
+const fmt=n=>'$'+Math.round(n).toLocaleString('en-US');
+const PLAYS=[
+ {id:'handoff',name:'Shift handoffs, SOPs and reports',need:0,
+  what:'Leads talk or type rough notes; an AI assistant turns them into the shift handoff, the SOP draft or the weekly report in your template.',
+  tools:[['Claude or ChatGPT team plan (~$25–30/user/mo)',null]],
+  cost:v=>v.sup*30, save:v=>v.sup*0.5*22*v.wage,
+  how:'Assumes 30 min saved per lead per day, 22 days a month.'},
+ {id:'docs',name:'Invoice and bill of lading capture',need:1,
+  what:'AI reads supplier invoices and BOLs and keys PO, weights, rates and fees into your accounting or WMS. A person approves exceptions.',
+  tools:[['Veryfi (free to 100 docs/mo)','https://veryfi.com/pricing'],['Nanonets, DocuClipper, Parseur',null]],
+  cost:v=>v.docs*2.36, save:v=>v.docs*15,
+  how:'Benchmark: ~$15 per document keyed by hand vs ~$2.36 with AI.'},
+ {id:'phone',name:'AI phone line for order status',need:1,
+  what:'An AI agent answers "where’s my order" and after-hours calls, checks status, and hands anything odd to a person.',
+  tools:[['800.com AI Starter ($59/mo, 250 min)','https://support.800.com/hc/en-us/articles/47534876054285'],['CloudTalk AI Receptionist ($99/mo, 200 min)','https://www.cloudtalk.io/blog/how-much-does-ai-answering-service-cost/']],
+  cost:v=>v.calls>300?200:100, save:v=>v.calls*0.6*(4/60)*v.wage,
+  how:'Assumes AI fully handles 60% of calls at 4 min of staff time each.'},
+ {id:'cams',name:'AI safety cameras on existing cameras',need:2,
+  what:'Software watches your current cameras for people in forklift lanes, missing PPE and near-misses, and sends alerts and clips.',
+  tools:[['Spot AI ($199–499 per camera/yr)','https://www.spot.ai/blog/top-ai-camera-systems-for-warehousing-2025'],['Voxel, Protex AI (quote)',null]],
+  cost:v=>v.cams*350/12, save:()=>0,
+  how:'Savings not estimated. One avoided injury claim usually pays for years of it.'},
+ {id:'forecast',name:'AI demand forecasting and reorder points',need:3,
+  what:'AI forecasts each SKU from your sales history and suggests purchase orders and safety stock, so less cash sits on the shelf.',
+  tools:[['Prediko (from $49/mo, Shopify)','https://g2.com/products/prediko-inventory-management/pricing'],['Cin7 ForesightAI (Cin7 from $349/mo)','https://www.prediko.io/forecasting-demand-planning/ai-powered-inventory-forecasting-tools']],
+  cost:()=>200, save:v=>v.inv*0.20*0.10/12,
+  how:'Assumes 20%/yr carrying cost and 10% less excess stock. Needs clean data first.'},
+ {id:'pick',name:'AI pick paths and batching',need:4,
+  what:'Your WMS batches orders and routes pickers on the shortest path, cutting walking.',
+  tools:[['ShipHero AI Picking ($1,995/mo, 5 users)','https://softwareconnect.com/warehouse-management/shiphero/'],['Logiwa (quote), Fishbowl WMS (from $329/mo)','https://dupple.com/learn/best-warehouse-management-software']],
+  cost:()=>1995, save:v=>v.orders>=500?v.pick*173*v.wage*0.5*0.25:0,
+  how:'Assumes half of pick time is walking, cut by 25%. Only worth it above ~500 orders/mo.'}
+];
+const st={c:CHECKS.map(p=>p.map(()=>false)),v:Object.fromEntries(NUMS.map(n=>[n[0],n[2]]))};
+try{const s=JSON.parse(localStorage.getItem('teeAI')||'null');if(s&&s.c&&s.v)Object.assign(st,s)}catch(e){}
+const $=id=>document.getElementById(id);
+$('checks').innerHTML=CHECKS.map((p,i)=>`<div class="stage"><div class="sname">Stage ${i+1}: ${STAGES[i]}</div>${p.map((t,j)=>`<label class="chk"><input type="checkbox" data-i="${i}" data-j="${j}" ${st.c[i][j]?'checked':''}><span>${t}</span></label>`).join('')}</div>`).join('');
+$('nums').innerHTML=NUMS.map(n=>`<label for="n-${n[0]}">${n[1]}<small>${n[3]}</small><input id="n-${n[0]}" type="number" min="0" inputmode="decimal" data-k="${n[0]}" value="${st.v[n[0]]}"></label>`).join('');
+function level(){let l=0;for(const p of st.c){if(p.every(Boolean))l++;else break}return l}
+function render(){
+ const L=level(),v=st.v;
+ $('ladder').innerHTML=STAGES.map((s,i)=>`<div class="rung ${i<L?'on':''} ${i===L?'next':''}">${s}</div>`).join('');
+ $('stageTxt').textContent=L===5?'All five stages are solid. You’re ready to automate.':L===0?'Start at Stage 1: Fix. Stock and safety basics come before any AI.':`Solid through ${STAGES[L-1]}. Next up: ${STAGES[L]}.`;
+ const rows=PLAYS.map(p=>{const c=p.cost(v),s=p.save(v);return{...p,c,s,net:s-c,ok:L>=p.need}});
+ const open=rows.filter(r=>r.ok&&r.net>0).sort((a,b)=>b.net-a.net);
+ $('total').textContent=fmt(open.reduce((a,r)=>a+r.net,0));
+ const first=open[0]||rows.find(r=>r.ok);
+ $('start').innerHTML=first?`<span class="sm">Start here</span><b>${first.name}</b><span class="sm">${first.s>0?fmt(first.net)+'/mo net, about '+fmt(first.c)+'/mo to run':'No hard savings estimate; safety value'}</span>`:`<span class="sm">Start here</span><b>Fix the basics first</b><span class="sm">Get inventory and safety under control. AI comes after.</span>`;
+ const sorted=[...rows].sort((a,b)=>(b.ok-a.ok)||(b.net-a.net));
+ $('rank').innerHTML=sorted.map(r=>`<li class="${r.ok?'':'lk'}"><span>${r.name}</span><span>${r.ok?(r.s>0?fmt(r.net)+'/mo':'safety'):'after '+STAGES[r.need-1]}</span></li>`).join('');
+ $('plays').innerHTML=rows.map(r=>`<article class="play ${r.ok?'':'locked'}"><span class="pill">${r.ok?'Cleared for you':'Locked until '+STAGES[r.need-1]+' is solid'}</span><h3>${r.name}</h3><p style="margin:0;font-size:15px">${r.what}</p><div class="money"><div>Cost<b>${fmt(r.c)}/mo</b></div><div>Saves<b>${r.s>0?fmt(r.s)+'/mo':'n/a'}</b></div><div>Payback<b>${r.s>r.c&&r.c>0?(r.c/(r.s)*30<1?'< 1 day':Math.ceil(r.c/r.s*30)+' days'):r.s>0?'n/a':'see note'}</b></div></div><ul class="tools">${r.tools.map(t=>`<li>${t[1]?`<a href="${t[1]}">${t[0]}</a>`:t[0]}</li>`).join('')}</ul><p class="sm" style="margin:0">${r.how}</p></article>`).join('');
+ try{localStorage.setItem('teeAI',JSON.stringify(st))}catch(e){}
+ return {L,open,rows};
+}
+document.addEventListener('change',e=>{const t=e.target;if(t.matches('input[type=checkbox]')){st.c[t.dataset.i][t.dataset.j]=t.checked;render()}});
+document.addEventListener('input',e=>{const t=e.target;if(t.dataset.k){st.v[t.dataset.k]=Math.max(0,parseFloat(t.value)||0);render()}});
+$('copy').addEventListener('click',async()=>{
+ const r=render();
+ const txt=`Warehouse AI Planner (Portfolio demonstration)\nReadiness: ${r.L===5?'all 5 stages solid':'solid through '+(r.L?STAGES[r.L-1]:'none')+', next: '+STAGES[r.L]}\nEst. net savings: ${$('total').textContent}/mo\n`+r.rows.map(x=>`- ${x.name}: ${x.ok?(x.s>0?fmt(x.net)+'/mo net':'safety value'):'locked until '+STAGES[x.need-1]}`).join('\n')+`\nPrototype: illustrative assumptions only.`;
+ try{await navigator.clipboard.writeText(txt);$('toast').textContent='Copied. Paste it into an email or text.'}catch(e){$('toast').textContent='Copy was blocked here. Select the results by hand.'}
+});
+render();
+}
+</script>
+</body>
+</html>
